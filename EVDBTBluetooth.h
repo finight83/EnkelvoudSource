@@ -817,6 +817,21 @@ inline void startBluetooth() {
     logLinef("BT scan mode set FAILED: %d", (int)scanErr);
   }
 
+  // [bt-pin] Fixed legacy pairing PIN 2121. The sink still advertises Secure
+  // Simple Pairing with IO capability NONE, so phones and most PCs pair with no
+  // prompt at all. Some Windows builds fall back to legacy pairing and ask for
+  // a PIN; the stack answers that request itself with the code set here, so
+  // typing 2121 on the PC completes the pairing. Do NOT call
+  // activate_pin_code(true) on the library: that switches to a variable PIN
+  // which needs a callback the library never invokes for PIN_REQ.
+  esp_bt_pin_code_t btPin = {'2', '1', '2', '1'};
+  esp_err_t pinErr = esp_bt_gap_set_pin(ESP_BT_PIN_TYPE_FIXED, 4, btPin);
+  if (pinErr == ESP_OK) {
+    logLine("BT pairing PIN set (2121)");
+  } else {
+    logLinef("BT pairing PIN set FAILED: %d", (int)pinErr);
+  }
+
   // Rate adapter is upstream of this I2S stream; report its current state
   // so the source-board log shows what path audio is on.
   // [boot-log-live-rate] Report the actual I2S clock, not SAMPLE_RATE —
