@@ -610,11 +610,14 @@ inline void volume_changed_callback(int vol) {
 //     I2S clock domain changes and the coder board's rate estimator has to
 //     follow it.
 #ifndef EVD_SRC_PASSTHROUGH
-#define EVD_SRC_PASSTHROUGH 0
+#define EVD_SRC_PASSTHROUGH 1
 #endif
 
 inline void sample_rate_changed(uint16_t rate) {
   if (a2dpResampler) a2dpResampler->setPeerRate(rate);
+  // [rate-audit] Visible at the default log level: this is the only place the
+  // peer's real A2DP rate is known, and the PC-vs-TV difference depends on it.
+  LOGE("RATE: peer=%u passthrough=%d", (unsigned)rate, (int)EVD_SRC_PASSTHROUGH);
 #if EVD_SRC_PASSTHROUGH
   // Hand the native rate straight through; applyDetectedSourceRate() moves the
   // I2S clock to match once the detector locks.

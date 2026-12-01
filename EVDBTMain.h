@@ -182,9 +182,19 @@ static uint32_t g_prevI2sRateHz    = 44100;
 inline void applyDetectedSourceRate() {
   if (g_i2sRateChangeInProgress) return;
   if (!a2dpResampler || !dac1I2s || !multiOutput) return;
+#if EVD_SRC_PASSTHROUGH
+  // [src-passthrough-clock] In passthrough the peer rate is authoritative and
+  // is known the moment the codec config arrives (setOutputRate), so the I2S
+  // clock must follow it WITHOUT waiting for the rate detector to lock. The
+  // first version gated on isLocked()/getDetectedInputRate(), which returns 0
+  // while the detector is still assuming a rate: the resampler went identity
+  // at 44.1 k but the I2S stayed at 48 k, i.e. 44.1 k audio clocked 8.8 % fast.
+  int detected = a2dpResampler->getOutputRate();
+#else
   if (!a2dpResampler->isLocked()) return;
 
   int detected = a2dpResampler->getDetectedInputRate();
+#endif
   if (detected <= 0) return;
   if ((uint32_t)detected == g_currentI2sRateHz) return;
 
@@ -510,8 +520,12 @@ void loop() {
   // re-begins the I2S stream at the peer rate would break the resampler's
   // output/DMA balance. Leave the function definitions in place (they are
   // harmless) but do NOT call them from loop().
-  // applyDetectedSourceRate();
-  // serviceRateChangeWatchdog();
+#if EVD_SRC_PASSTHROUGH
+  // [src-passthrough-clock] With passthrough the I2S clock must follow the peer
+  // rate, so the service that was disabled by [restore-resampling] is back on.
+  applyDetectedSourceRate();
+  serviceRateChangeWatchdog();
+#endif
   serviceAvrcKey();
   handleUartCommands();
 
