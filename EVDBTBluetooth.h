@@ -604,8 +604,22 @@ inline void volume_changed_callback(int vol) {
 }
 
 // ---- A2DP callbacks (BT task context - flag only) --------------------------
+// [src-passthrough] 0 = resample on this board (current, known-good).
+// 1 = hand the native peer rate to the coder board, which resamples on its
+//     core 0 before Opus encoding. Flip to 1 only with a listening test: the
+//     I2S clock domain changes and the coder board's rate estimator has to
+//     follow it.
+#ifndef EVD_SRC_PASSTHROUGH
+#define EVD_SRC_PASSTHROUGH 0
+#endif
+
 inline void sample_rate_changed(uint16_t rate) {
   if (a2dpResampler) a2dpResampler->setPeerRate(rate);
+#if EVD_SRC_PASSTHROUGH
+  // Hand the native rate straight through; applyDetectedSourceRate() moves the
+  // I2S clock to match once the detector locks.
+  if (a2dpResampler) a2dpResampler->setOutputRate((int)rate);
+#endif
 }
 
 inline void connection_state_changed(esp_a2d_connection_state_t state, void*) {

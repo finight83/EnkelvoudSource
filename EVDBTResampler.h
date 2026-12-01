@@ -100,6 +100,19 @@ public:
         if (rate > 0) __atomic_store_n(&_pendingRate, rate, __ATOMIC_RELEASE);
     }
 
+    // [src-passthrough] Follow the peer rate on the OUTPUT side too. With
+    // _dstRate == _srcRate the converter is an identity copy and getMode()
+    // reports "passthrough"; applyDetectedSourceRate() moves the I2S clock to
+    // the same rate, so the coder board receives the native rate and does the
+    // 44.1 -> 48 conversion itself (its stage-1 resampler already tracks any
+    // measured input rate). Only enabled when EVD_SRC_PASSTHROUGH is 1.
+    void setOutputRate(int rate) {
+        if (rate <= 0) return;
+        if (rate == _dstRate) return;
+        _dstRate = rate;
+        reset();
+    }
+
     void setPeerType(bool) {}
     // [ota-force-silence]
     // Set true during a source OTA. writeResampled() outputs zeros at
