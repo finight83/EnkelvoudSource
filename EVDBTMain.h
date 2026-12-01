@@ -428,19 +428,10 @@ inline void serviceVolumeFallback() {
   if (volEventReceived) return;                            // real event won
   if (!a2dpRunning || !a2dpSink->is_connected()) return;
 
-  // Computers stay at the connect-forced 10%: the PC user controls level
-  // from the host (Windows mixer / volume keys) and the forced 127 is
-  // exactly the "jumps to 100% a second or two after connect" complaint.
-  // TVs (and anything not matched as a computer) still get the unity
-  // bump so they are audible before the remote is touched.
-  if (peerIsComputer) {
-    logLine("No AVRCP volume in 3s - COMPUTER peer, keeping 10%");
-    return;
-  }
-
-  activeBtVolume = 127;
-  a2dpSink->set_volume(activeBtVolume);
-  logLine("No AVRCP volume in 3s - falling back to 127/127 (unity)");
+  // [connect-volume-10] Nothing is raised any more. The connect level is 10 %
+  // for every device and it stays there until the user changes it from the
+  // source side (AVRCP) or the server's master volume.
+  logLine("No AVRCP volume in 3s - holding 10%");
 }
 
 void setup() {

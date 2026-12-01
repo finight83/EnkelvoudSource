@@ -355,11 +355,15 @@ inline void handleDeviceConnected() {
   // + fallback dance for everything else. The fallback in
   // serviceVolumeFallback() already refuses to touch a COMPUTER peer, so
   // the two paths agree.
-  activeBtVolume = peerIsComputer ? 127 : CONNECT_FORCED_VOLUME;
+  // [connect-volume-10] Every connect forces 10 % (13/127), computers
+  // included. The old rule passed computers through at unity and let anything
+  // else fall back to 127 after 3 s, so the level depended on which device
+  // happened to reconnect.
+  activeBtVolume = CONNECT_FORCED_VOLUME;
   a2dpSink->set_volume(activeBtVolume);
-  logLinef("BT volume set to %u/127 (%s)", (unsigned)activeBtVolume,
-           peerIsComputer ? "COMPUTER passthrough"
-                          : "non-computer, 10% then fallback");
+  logLinef("BT volume set to %u/127 (forced 10%% on connect, %s)",
+           (unsigned)activeBtVolume,
+           peerIsComputer ? "COMPUTER" : "OTHER");
 
   // [tone-stream] The connect tone IS played, through its own multiOutput
   // sink (toneVolume), so it is serialised with the A2DP writes instead of
